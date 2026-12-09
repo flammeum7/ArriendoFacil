@@ -3,6 +3,7 @@ import { dashboardApi } from '../../api/dashboard';
 import StatCard from '../../components/StatCard';
 import Card from '../../components/Card';
 import Spinner from '../../components/Spinner';
+import { PAYMENT_STATUS_LABEL } from '../../constants';
 
 export default function TenantDashboard() {
   const [data, setData] = useState(null);
@@ -62,7 +63,7 @@ export default function TenantDashboard() {
               <br />
               Vence: {date(data.nextPayment.dueDate)}
               <br />
-              Estado: {data.nextPayment.status}
+              Estado: {PAYMENT_STATUS_LABEL[data.nextPayment.status] || data.nextPayment.status}
             </p>
           ) : (
             <p style={{ color: 'var(--color-text-faint)' }}>No tienes pagos pendientes.</p>

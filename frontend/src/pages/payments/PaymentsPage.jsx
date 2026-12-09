@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '../../auth/AuthContext';
-import { ROLES } from '../../constants';
+import { ROLES, PAYMENT_STATUS_LABEL as LABEL } from '../../constants';
 import { paymentsApi } from '../../api/payments';
 import { openProtectedFile } from '../../api/files';
 import Table from '../../components/Table';
@@ -12,7 +12,6 @@ import Pagination from '../../components/Pagination';
 import Spinner from '../../components/Spinner';
 
 const TONE = { PENDING: 'amber', UNDER_REVIEW: 'blue', PAID: 'green', OVERDUE: 'red', REJECTED: 'red' };
-const LABEL = { PENDING: 'Pendiente', UNDER_REVIEW: 'Por validar', PAID: 'Pagado', OVERDUE: 'Vencido', REJECTED: 'Rechazado' };
 const METHOD_OPTIONS = [
   { value: 'BANK_TRANSFER', label: 'Transferencia' },
   { value: 'YAPE', label: 'Yape' },
