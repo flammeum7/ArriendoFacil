@@ -33,7 +33,8 @@ async function list(user, query) {
       take: limit,
       orderBy: { periodStart: 'desc' },
       include: {
-        contract: { select: { id: true, propertyId: true } },
+        contract: { select: { id: true, propertyId: true, property: { select: { address: true } } } },
+        tenant: { select: { id: true, fullName: true } },
         documents: {
           where: { deletedAt: null },
           select: { id: true, originalName: true, createdAt: true },

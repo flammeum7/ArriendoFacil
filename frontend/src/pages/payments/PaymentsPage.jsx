@@ -85,6 +85,10 @@ export default function PaymentsPage() {
 
   const columns = [
     { key: 'id', header: '#', render: (r) => `#${r.id}` },
+    ...(isLandlord ? [
+      { key: 'tenant', header: 'Arrendatario', render: (r) => r.tenant?.fullName || '—' },
+      { key: 'property', header: 'Propiedad', render: (r) => r.contract?.property?.address || '—' },
+    ] : []),
     { key: 'period', header: 'Periodo', render: (r) => `${date(r.periodStart)} — ${date(r.periodEnd)}` },
     { key: 'amount', header: 'Monto', render: (r) => money(r.amount) },
     { key: 'dueDate', header: 'Vence', render: (r) => date(r.dueDate) },
