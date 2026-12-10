@@ -1,0 +1,310 @@
+//// ------------------------------------------------------
+//// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+//// ------------------------------------------------------
+
+Table User {
+  id Int [pk, increment]
+  role Role [not null]
+  fullName String [not null]
+  email String [unique, not null]
+  passwordHash String [not null]
+  dni String [unique]
+  phone String
+  active Boolean [not null, default: true]
+  mustChangePassword Boolean [not null, default: false]
+  tempPasswordExpiresAt DateTime
+  passwordResetTokenHash String
+  passwordResetExpiresAt DateTime
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  propertiesOwned Property [not null]
+  contracts Contract [not null]
+  payments Payment [not null]
+  ownedDocuments Document [not null]
+  uploadedDocuments Document [not null]
+  incidents Incident [not null]
+  incidentResponses IncidentResponse [not null]
+  services Service [not null]
+  notifications Notification [not null]
+  auditLogs AuditLog [not null]
+}
+
+Table Property {
+  id Int [pk, increment]
+  address String [not null]
+  type PropertyType [not null]
+  unitNumber String
+  description String
+  rooms Int [not null, default: 0]
+  referenceRent Decimal [not null]
+  status PropertyStatus [not null, default: 'AVAILABLE']
+  ownerId Int [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  owner User [not null]
+  contracts Contract [not null]
+}
+
+Table Contract {
+  id Int [pk, increment]
+  tenantId Int [not null]
+  propertyId Int [not null]
+  startDate DateTime [not null]
+  endDate DateTime [not null]
+  rent Decimal [not null]
+  deposit Decimal [not null]
+  conditions String
+  status ContractStatus [not null, default: 'ACTIVE']
+  dueDayOffset Int [not null, default: 5]
+  previousContractId Int [unique]
+  activePropertyKey Int [unique]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  tenant User [not null]
+  property Property [not null]
+  previousContract Contract
+  renewedInto Contract
+  payments Payment [not null]
+  documents Document [not null]
+}
+
+Table Payment {
+  id Int [pk, increment]
+  contractId Int [not null]
+  tenantId Int [not null]
+  periodStart DateTime [not null]
+  periodEnd DateTime [not null]
+  dueDate DateTime [not null]
+  paymentDate DateTime
+  amount Decimal [not null]
+  method PaymentMethod
+  status PaymentStatus [not null, default: 'PENDING']
+  rejectionReason String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  contract Contract [not null]
+  tenant User [not null]
+  documents Document [not null]
+
+  indexes {
+    (contractId, periodStart) [unique]
+  }
+}
+
+Table Document {
+  id Int [pk, increment]
+  type DocumentType [not null]
+  ownerId Int [not null]
+  uploadedById Int [not null]
+  contractId Int
+  paymentId Int
+  storagePath String [not null]
+  originalName String [not null]
+  mimeType String [not null]
+  sizeBytes Int [not null]
+  deletedAt DateTime
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  owner User [not null]
+  uploadedBy User [not null]
+  contract Contract
+  payment Payment
+}
+
+Table Incident {
+  id Int [pk, increment]
+  tenantId Int [not null]
+  type IncidentType [not null]
+  title String [not null]
+  description String [not null]
+  priority IncidentPriority [not null, default: 'MEDIUM']
+  status IncidentStatus [not null, default: 'OPEN']
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  tenant User [not null]
+  responses IncidentResponse [not null]
+  attachments IncidentAttachment [not null]
+}
+
+Table IncidentResponse {
+  id Int [pk, increment]
+  incidentId Int [not null]
+  authorId Int [not null]
+  message String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  incident Incident [not null]
+  author User [not null]
+  attachments IncidentAttachment [not null]
+}
+
+Table IncidentAttachment {
+  id Int [pk, increment]
+  incidentId Int
+  responseId Int
+  storagePath String [not null]
+  originalName String [not null]
+  mimeType String [not null]
+  sizeBytes Int [not null]
+  createdAt DateTime [default: `now()`, not null]
+  incident Incident
+  response IncidentResponse
+}
+
+Table Service {
+  id Int [pk, increment]
+  tenantId Int [not null]
+  type ServiceType [not null]
+  period String [not null]
+  consumption Decimal
+  unit String
+  amount Decimal [not null]
+  observations String
+  recordedAt DateTime [default: `now()`, not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  tenant User [not null]
+}
+
+Table Notification {
+  id Int [pk, increment]
+  userId Int [not null]
+  type NotificationType [not null]
+  message String [not null]
+  read Boolean [not null, default: false]
+  relatedEntity String
+  relatedId Int
+  dedupeKey String [unique]
+  createdAt DateTime [default: `now()`, not null]
+  user User [not null]
+}
+
+Table AuditLog {
+  id Int [pk, increment]
+  actorId Int [not null]
+  action String [not null]
+  entity String [not null]
+  entityId Int
+  metadata Json
+  createdAt DateTime [default: `now()`, not null]
+  actor User [not null]
+}
+
+Enum Role {
+  LANDLORD
+  TENANT
+}
+
+Enum PropertyType {
+  APARTMENT
+  HOUSE
+  ROOM
+  COMMERCIAL
+}
+
+Enum PropertyStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+Enum ContractStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  RENEWED
+}
+
+Enum PaymentStatus {
+  PENDING
+  UNDER_REVIEW
+  PAID
+  OVERDUE
+  REJECTED
+}
+
+Enum PaymentMethod {
+  BANK_TRANSFER
+  YAPE
+  PLIN
+  DEPOSIT
+  CASH
+}
+
+Enum DocumentType {
+  CONTRACT
+  INVOICE
+  PAYMENT_RECEIPT
+  OTHER
+}
+
+Enum IncidentType {
+  COMPLAINT
+  CLAIM
+  MAINTENANCE_REQUEST
+}
+
+Enum IncidentPriority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+Enum IncidentStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+Enum ServiceType {
+  WATER
+  ELECTRICITY
+  INTERNET
+}
+
+Enum NotificationType {
+  PAYMENT_DUE_SOON
+  RECEIPT_UPLOADED
+  RECEIPT_APPROVED
+  RECEIPT_REJECTED
+  NEW_INCIDENT
+  INCIDENT_RESPONSE
+  NEW_DOCUMENT
+  CONTRACT_EXPIRING
+}
+
+Ref: Property.ownerId > User.id
+
+Ref: Contract.tenantId > User.id
+
+Ref: Contract.propertyId > Property.id
+
+Ref: Contract.previousContractId - Contract.id
+
+Ref: Payment.contractId > Contract.id
+
+Ref: Payment.tenantId > User.id
+
+Ref: Document.ownerId > User.id
+
+Ref: Document.uploadedById > User.id
+
+Ref: Document.contractId > Contract.id
+
+Ref: Document.paymentId > Payment.id
+
+Ref: Incident.tenantId > User.id
+
+Ref: IncidentResponse.incidentId > Incident.id
+
+Ref: IncidentResponse.authorId > User.id
+
+Ref: IncidentAttachment.incidentId > Incident.id
+
+Ref: IncidentAttachment.responseId > IncidentResponse.id
+
+Ref: Service.tenantId > User.id
+
+Ref: Notification.userId > User.id
+
+Ref: AuditLog.actorId > User.id
