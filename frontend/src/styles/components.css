@@ -12,7 +12,7 @@
 .af-btn--primary:hover:not(:disabled) { background: var(--color-primary-hover); }
 .af-btn--ghost { background: transparent; color: var(--color-text); border-color: var(--color-border); }
 .af-btn--ghost:hover:not(:disabled) { background: var(--color-surface-hover); }
-.af-btn--danger { background: var(--color-danger); color: #fff; }
+.af-btn--danger { background: #dc2626; color: #fff; }
 
 /* Campos de formulario */
 .af-field { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-4); }
