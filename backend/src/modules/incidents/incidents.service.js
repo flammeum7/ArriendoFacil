@@ -1,5 +1,3 @@
-const path = require('path');
-const fs = require('fs');
 const prisma = require('../../config/prisma');
 const ApiError = require('../../utils/ApiError');
 const {
@@ -10,16 +8,21 @@ const {
 } = require('../../config/constants');
 const { getPagination, buildMeta } = require('../../utils/pagination');
 const { writeAudit } = require('../../utils/audit');
-const { UPLOAD_DIR } = require('../../middlewares/upload');
+const { uploadBuffer } = require('../../config/cloudinary');
 const { createNotification, getLandlordId } = require('../notifications/notifications.service');
 
-function mapAttachmentData(files) {
-  return (files || []).map((f) => ({
-    storagePath: f.filename,
-    originalName: f.originalname,
-    mimeType: f.mimetype,
-    sizeBytes: f.size,
-  }));
+// INC-09: sube cada adjunto a Cloudinary y guarda su URL.
+async function mapAttachmentData(files) {
+  const result = [];
+  for (const f of files || []) {
+    result.push({
+      storagePath: await uploadBuffer(f),
+      originalName: f.originalname,
+      mimeType: f.mimetype,
+      sizeBytes: f.size,
+    });
+  }
+  return result;
 }
 
 async function list(user, query) {
@@ -81,7 +84,7 @@ async function create(user, data, files) {
       description: data.description,
       priority: data.priority || INCIDENT_PRIORITY.MEDIUM,
       status: INCIDENT_STATUS.OPEN,
-      attachments: { create: mapAttachmentData(files) },
+      attachments: { create: await mapAttachmentData(files) },
     },
     include: { attachments: true },
   });
@@ -118,13 +121,14 @@ async function respond(user, id, message, status, files) {
     throw ApiError.conflict('La incidencia está cerrada');
   }
 
+  const attachmentData = await mapAttachmentData(files); // INC-09: subir a Cloudinary antes de la transacción
   const response = await prisma.$transaction(async (tx) => {
     const created = await tx.incidentResponse.create({
       data: {
         incidentId: id,
         authorId: user.id,
         message,
-        attachments: { create: mapAttachmentData(files) },
+        attachments: { create: attachmentData },
       },
       include: {
         attachments: true,
@@ -211,10 +215,8 @@ async function getAttachmentForDownload(user, attachmentId) {
     throw ApiError.forbidden('No tienes acceso a este adjunto');
   }
 
-  const absolutePath = path.join(UPLOAD_DIR, att.storagePath);
-  if (!fs.existsSync(absolutePath)) throw ApiError.notFound('El archivo no existe en el servidor');
-
-  return { absolutePath, mimeType: att.mimeType, originalName: att.originalName };
+  // INC-09: el adjunto vive en Cloudinary; se devuelve su URL para servirlo por proxy.
+  return { url: att.storagePath, mimeType: att.mimeType, originalName: att.originalName };
 }
 
 module.exports = { list, getById, create, respond, changeStatus, getAttachmentForDownload };

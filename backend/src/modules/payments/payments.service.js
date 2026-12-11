@@ -11,6 +11,7 @@ const {
 const { getPagination, buildMeta } = require('../../utils/pagination');
 const { writeAudit } = require('../../utils/audit');
 const { getCycle, getCurrentCycleIndex } = require('../../utils/billingCycle');
+const { uploadBuffer } = require('../../config/cloudinary');
 const { createNotification, getLandlordId } = require('../notifications/notifications.service');
 
 async function list(user, query) {
@@ -80,6 +81,8 @@ async function uploadReceipt(user, id, file, method) {
     throw ApiError.badRequest('Método de pago inválido');
   }
 
+  const storageUrl = await uploadBuffer(file); // INC-09: subir a Cloudinary antes de la transacción
+
   const result = await prisma.$transaction(async (tx) => {
     const doc = await tx.document.create({
       data: {
@@ -87,7 +90,7 @@ async function uploadReceipt(user, id, file, method) {
         ownerId: user.id,
         uploadedById: user.id,
         paymentId: payment.id,
-        storagePath: file.filename,
+        storagePath: storageUrl,
         originalName: file.originalname,
         mimeType: file.mimetype,
         sizeBytes: file.size,

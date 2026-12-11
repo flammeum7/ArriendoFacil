@@ -1,11 +1,9 @@
-const path = require('path');
-const fs = require('fs');
 const prisma = require('../../config/prisma');
 const ApiError = require('../../utils/ApiError');
 const { ROLES, NOTIFICATION_TYPE } = require('../../config/constants');
 const { getPagination, buildMeta } = require('../../utils/pagination');
 const { writeAudit } = require('../../utils/audit');
-const { UPLOAD_DIR } = require('../../middlewares/upload');
+const { uploadBuffer } = require('../../config/cloudinary');
 const { createNotification } = require('../notifications/notifications.service');
 
 async function list(user, query) {
@@ -67,6 +65,8 @@ async function createByLandlord(actorId, data, file) {
     }
   }
 
+  const storageUrl = await uploadBuffer(file); // INC-09: URL de Cloudinary
+
   const doc = await prisma.document.create({
     data: {
       type: data.type,
@@ -74,7 +74,7 @@ async function createByLandlord(actorId, data, file) {
       uploadedById: actorId,
       contractId: data.contractId || null,
       paymentId: data.paymentId || null,
-      storagePath: file.filename,
+      storagePath: storageUrl,
       originalName: file.originalname,
       mimeType: file.mimetype,
       sizeBytes: file.size,
@@ -119,12 +119,8 @@ async function getForDownload(user, id) {
     throw ApiError.forbidden('No tienes acceso a este documento');
   }
 
-  const absolutePath = path.join(UPLOAD_DIR, doc.storagePath);
-  if (!fs.existsSync(absolutePath)) {
-    throw ApiError.notFound('El archivo no existe en el servidor');
-  }
-
-  return { absolutePath, mimeType: doc.mimeType, originalName: doc.originalName };
+  // INC-09: el archivo vive en Cloudinary; se devuelve su URL para servirlo por proxy.
+  return { url: doc.storagePath, mimeType: doc.mimeType, originalName: doc.originalName };
 }
 
 module.exports = { list, createByLandlord, softDelete, getForDownload };

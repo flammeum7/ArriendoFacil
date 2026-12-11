@@ -1,5 +1,7 @@
 const asyncHandler = require('../../utils/asyncHandler');
+const ApiError = require('../../utils/ApiError');
 const { success } = require('../../utils/apiResponse');
+const { Readable } = require('stream');
 const service = require('./incidents.service');
 
 const list = asyncHandler(async (req, res) => {
@@ -29,16 +31,16 @@ const changeStatus = asyncHandler(async (req, res) => {
 });
 
 const downloadAttachment = asyncHandler(async (req, res) => {
-  const { absolutePath, mimeType, originalName } = await service.getAttachmentForDownload(
+  const { url, mimeType, originalName } = await service.getAttachmentForDownload(
     req.user,
     Number(req.params.id)
   );
+  // INC-09: proxy desde Cloudinary.
+  const upstream = await fetch(url);
+  if (!upstream.ok) throw ApiError.notFound('El archivo no existe en el servidor');
   res.setHeader('Content-Type', mimeType);
-  res.setHeader(
-    'Content-Disposition',
-    `inline; filename="${encodeURIComponent(originalName)}"`
-  );
-  res.sendFile(absolutePath);
+  res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(originalName)}"`);
+  Readable.fromWeb(upstream.body).pipe(res);
 });
 
 module.exports = { list, getById, create, respond, changeStatus, downloadAttachment };
